@@ -1138,3 +1138,53 @@
           p.y += p.vy * subDt;
 
           // 1. Check Target Hits
+          for (const t of game.targets) {
+            if (!t.alive) continue;
+            if (circleVsCircle(p.x, p.y, p.r, t.x, t.y, t.r)) {
+              t.alive = false;
+              game.score += 100;
+              game.levelTargetsScore += 100;
+              updateHUD();
+
+              spawnParticles(t.x, t.y, ["#ef4444", "#ffffff", "#f59e0b", "#fde047"], 24, 1.25);
+              spawnFloatingText(t.x, t.y - 26, "+100", "#fde047");
+              playTone("hit");
+
+              game.projectile = null;
+              ended = true;
+              break;
+            }
+          }
+          if (ended) break;
+
+          // 2. Check Obstacle Collisions
+          for (const obs of game.obstacles) {
+            if (circleVsRect(p.x, p.y, p.r, obs.x, obs.y, obs.w, obs.h)) {
+              spawnParticles(p.x, p.y, ["#94a3b8", "#cbd5e1", "#f97316"], 14, 0.85);
+              playTone("clank");
+              game.projectile = null;
+              ended = true;
+              break;
+            }
+          }
+          if (ended) break;
+
+          // 3. Check Ground Collision
+          if (p.y + p.r >= GROUND_Y) {
+            spawnParticles(p.x, GROUND_Y - 2, ["#854d0e", "#a16207", "#65a30d"], 14, 0.8);
+            playTone("clank");
+            game.projectile = null;
+            ended = true;
+            break;
+          }
+
+          // 4. Out-of-bounds right/left check (allow flying high above screen, catch when falling off sides)
+          if (p.x - p.r > LOGICAL_W + 40 || p.x + p.r < -40) {
+            game.projectile = null;
+            ended = true;
+            break;
+          }
+        }
+
+        if (ended) {
+          // Check Win / Level Complete first, then Out of Shots
