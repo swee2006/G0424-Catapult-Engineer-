@@ -1558,3 +1558,251 @@
           // Gold bullseye center
           ctx.fillStyle = "#facc15";
           ctx.beginPath();
+          ctx.arc(t.x, t.y, r * 0.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function drawProjectile() {
+        const p = game.projectile;
+        if (!p) return;
+
+        // Smoke trail
+        for (let i = 0; i < p.trail.length; i++) {
+          const tr = p.trail[i];
+          const frac = (i + 1) / p.trail.length;
+          ctx.fillStyle = `rgba(226, 232, 240, ${(frac * 0.38).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(tr.x, tr.y, 3 + frac * 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        drawCannonball(p.x, p.y, p.r);
+      }
+
+      function drawParticlesAndTexts() {
+        for (const pt of game.particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        for (const ft of game.floatingTexts) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+          ctx.font = "800 22px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = "#0f172a";
+          ctx.strokeText(ft.text, ft.x, ft.y);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        }
+      }
+
+      function drawHintBanner() {
+        if (game.state !== STATE.PLAYING || !game.hintText) return;
+
+        ctx.save();
+        ctx.font = "700 20px system-ui, sans-serif";
+        const padX = 16;
+        const textW = ctx.measureText(game.hintText).width;
+        const boxW = Math.min(LOGICAL_W - 40, textW + padX * 2);
+        const boxX = 20;
+        const boxY = 18;
+
+        ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.55)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(boxX, boxY, boxW, 42, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.textBaseline = "middle";
+        ctx.fillText(game.hintText, boxX + padX, boxY + 21, boxW - padX * 2);
+        ctx.restore();
+      }
+
+      function drawDragIndicator() {
+        if (!game.isDraggingAim || !game.dragPointerPos || game.state !== STATE.PLAYING) return;
+        ctx.save();
+        ctx.strokeStyle = "rgba(250, 204, 21, 0.7)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(CATAPULT_X, CATAPULT_PIVOT_Y);
+        ctx.lineTo(game.dragPointerPos.x, game.dragPointerPos.y);
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+        ctx.fillStyle = "rgba(250, 204, 21, 0.85)";
+        ctx.beginPath();
+        ctx.arc(game.dragPointerPos.x, game.dragPointerPos.y, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function render() {
+        ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+        drawBackground();
+        drawTrajectoryPreview();
+        drawObstacles();
+        drawTargets();
+        drawCatapult();
+        drawProjectile();
+        drawDragIndicator();
+        drawParticlesAndTexts();
+        drawHintBanner();
+      }
+
+      // =========================================================================
+      // INPUT HANDLERS (SLIDERS, KEYBOARD, MOUSE/TOUCH DRAG-TO-AIM)
+      // =========================================================================
+      sliderAngle.addEventListener("input", () => {
+        game.angle = Number(sliderAngle.value);
+        syncSlidersFromState();
+      });
+      sliderAngle.addEventListener("change", () => sliderAngle.blur());
+
+      sliderPower.addEventListener("input", () => {
+        game.power = Number(sliderPower.value);
+        syncSlidersFromState();
+      });
+      sliderPower.addEventListener("change", () => sliderPower.blur());
+
+      btnFire.addEventListener("click", () => {
+        btnFire.blur();
+        fireProjectile();
+      });
+
+      btnRestart.addEventListener("click", () => {
+        btnRestart.blur();
+        startGameFromBeginning();
+      });
+
+      btnMute.addEventListener("click", () => {
+        btnMute.blur();
+        isMuted = !isMuted;
+        btnMute.textContent = isMuted ? "🔇" : "🔊";
+      });
+
+      btnOverlayAction.addEventListener("click", () => {
+        if (game.state === STATE.START) {
+          startGameFromBeginning();
+        } else if (game.state === STATE.LEVEL_COMPLETE) {
+          loadLevel(2, true);
+          setGameState(STATE.PLAYING);
+        } else if (game.state === STATE.WIN || game.state === STATE.LOSE) {
+          startGameFromBeginning();
+        }
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (document.activeElement && document.activeElement.tagName === "INPUT") {
+            document.activeElement.blur();
+          }
+        }
+        if (e.key === " " && !e.repeat) {
+          if (game.state === STATE.PLAYING) {
+            fireProjectile();
+          }
+          return;
+        }
+        if ((e.key === "r" || e.key === "R") && !e.repeat) {
+          startGameFromBeginning();
+          return;
+        }
+        game.keysHeld.add(e.key);
+      }, { capture: true });
+
+      window.addEventListener("keyup", (e) => {
+        game.keysHeld.delete(e.key);
+      });
+
+      function clientToCanvasCoords(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: ((clientX - rect.left) / rect.width) * LOGICAL_W,
+          y: ((clientY - rect.top) / rect.height) * LOGICAL_H
+        };
+      }
+
+      function applyDragAim(pos) {
+        let dx = pos.x - CATAPULT_X;
+        let dy = CATAPULT_PIVOT_Y - pos.y;
+
+        // If user pulls down-left behind the catapult (slingshot gesture), invert vector
+        if (dx < 0 && dy < 20) {
+          dx = -dx;
+          dy = -dy;
+        }
+
+        if (dx < 15 && dy < 15) return;
+
+        const rawAngle = (Math.atan2(Math.max(5, dy), Math.max(5, dx)) * 180) / Math.PI;
+        const dist = Math.hypot(dx, dy);
+        const mappedPower = MIN_POWER + Math.min(1, dist / 520) * (MAX_POWER - MIN_POWER);
+
+        game.angle = Math.max(MIN_ANGLE, Math.min(MAX_ANGLE, Math.round(rawAngle)));
+        game.power = Math.max(MIN_POWER, Math.min(MAX_POWER, Math.round(mappedPower)));
+        syncSlidersFromState();
+      }
+
+      canvas.addEventListener("pointerdown", (e) => {
+        if (game.state !== STATE.PLAYING || game.projectile) return;
+        canvas.setPointerCapture(e.pointerId);
+        game.isDraggingAim = true;
+        const pos = clientToCanvasCoords(e.clientX, e.clientY);
+        game.dragPointerPos = pos;
+        applyDragAim(pos);
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!game.isDraggingAim) return;
+        const pos = clientToCanvasCoords(e.clientX, e.clientY);
+        game.dragPointerPos = pos;
+        applyDragAim(pos);
+      });
+
+      function endDrag() {
+        game.isDraggingAim = false;
+        game.dragPointerPos = null;
+      }
+
+      canvas.addEventListener("pointerup", endDrag);
+      canvas.addEventListener("pointercancel", endDrag);
+
+      // =========================================================================
+      // MAIN ANIMATION LOOP
+      // =========================================================================
+      let lastTime = performance.now();
+
+      function loop(now) {
+        const dt = Math.min(0.033, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      // Initialize Start Screen
+      loadLevel(1, false);
+      syncSlidersFromState();
+      setGameState(STATE.START);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
