@@ -747,3 +747,69 @@
             { id: 3, x: 970, y: GROUND_Y - 26, r: 25, alive: true, standH: 0, pulse: 2.3 },
             // Target 4: elevated perch behind moving upper baffle
             { id: 4, x: 1100, y: 365, r: 24, alive: true, standH: 0, pulse: 3.1 }
+          ],
+          obstacles: [
+            // Moving vertical gate in front of Target 1
+            {
+              kind: "moving",
+              baseX: 455, baseY: 365, w: 28, h: 145,
+              x: 455, y: 365,
+              ampX: 0, ampY: 85, speed: 1.65, phase: 0
+            },
+            // Stationary low wall shielding Target 2
+            {
+              kind: "static",
+              x: 700, y: GROUND_Y - 118, w: 26, h: 118
+            },
+            // Moving horizontal overhead platform between Target 1 & 2
+            {
+              kind: "moving",
+              baseX: 735, baseY: 375, w: 130, h: 24,
+              x: 735, y: 375,
+              ampX: 75, ampY: 0, speed: 1.4, phase: 1.1
+            },
+            // Stationary fortress wall shielding Target 3
+            {
+              kind: "static",
+              x: 888, y: GROUND_Y - 175, w: 28, h: 175
+            },
+            // Elevated shelf supporting Target 4
+            {
+              kind: "static",
+              x: 1055, y: 390, w: 92, h: 24
+            },
+            // Moving vertical baffle partially guarding Target 4
+            {
+              kind: "moving",
+              baseX: 1010, baseY: 265, w: 24, h: 120,
+              x: 1010, y: 265,
+              ampX: 0, ampY: 75, speed: 1.9, phase: 2.2
+            }
+          ]
+        };
+      }
+
+      // =========================================================================
+      // GAME STATE
+      // =========================================================================
+      const game = {
+        state: STATE.START,
+        levelNum: 1,
+        score: 0,
+        levelTargetsScore: 0,
+        shotsLeft: 8,
+        timeLeft: null,
+        angle: 45,
+        power: 60,
+        levelTime: 0,       // elapsed seconds in current level (drives moving geometry)
+        armAnimAngle: 45,   // visual arm angle (snaps forward on fire, resets smoothly)
+        armFiringTimer: 0,
+        projectile: null,
+        targets: [],
+        obstacles: [],
+        particles: [],
+        floatingTexts: [],
+        clouds: [
+          { x: 140, y: 88, scale: 1.0, speed: 12 },
+          { x: 470, y: 125, scale: 0.78, speed: 8 },
+          { x: 840, y: 74, scale: 1.15, speed: 15 },
