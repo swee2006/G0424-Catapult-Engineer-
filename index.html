@@ -413,3 +413,103 @@
       .stat-pill {
         justify-content: space-between;
         padding: 3px 7px;
+        font-size: 0.76rem;
+      }
+      .stat-label {
+        font-size: 0.64rem;
+      }
+      .controls-bar {
+        padding: 8px 10px;
+        gap: 10px;
+      }
+      .sliders-group {
+        gap: 8px;
+      }
+      .slider-control {
+        min-width: 145px;
+      }
+      .btn-fire {
+        padding: 11px 18px;
+        min-width: 96px;
+      }
+      .key-hint {
+        display: none;
+      }
+      .controls-guide {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- HUD -->
+    <header class="hud-bar">
+      <div class="hud-brand">
+        <span>G0424: CATAPULT ENGINEER</span>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill">
+          <span class="stat-label">Level</span>
+          <span class="stat-val" id="hudLevel">1 / 2</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Score</span>
+          <span class="stat-val" id="hudScore">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Shots</span>
+          <span class="stat-val" id="hudShots">8</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Timer</span>
+          <span class="stat-val" id="hudTimer">∞</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Angle</span>
+          <span class="stat-val" id="hudAngle">45°</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Power</span>
+          <span class="stat-val" id="hudPower">60%</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button class="btn btn-mute" id="btnMute" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button class="btn btn-restart" id="btnRestart">↻ Restart</button>
+      </div>
+    </header>
+
+    <!-- Game Canvas + Overlays -->
+    <main class="stage-wrap">
+      <canvas id="gameCanvas" width="1200" height="680"></canvas>
+
+      <!-- Start / Level Complete / Win / Lose Overlay -->
+      <div class="overlay" id="overlay">
+        <div class="card">
+          <div class="card-badge" id="overlayBadge">Engineering Challenge</div>
+          <h1 id="overlayTitle">G0424: Catapult Engineer</h1>
+          <p id="overlayDesc">
+            Aim your siege catapult with precision! Smash all targets before running out of shots or time.
+          </p>
+
+          <div class="controls-guide" id="controlsGuide">
+            <div class="guide-item">
+              <strong>Aim &amp; Power</strong>
+              Use sliders, Arrow keys (↑↓ angle, ←→ power), or drag directly on screen.
+            </div>
+            <div class="guide-item">
+              <strong>Fire &amp; Score</strong>
+              Press <b>Fire</b> or <b>Space</b>. Earn 100 pts/target plus bonuses for spare shots &amp; time!
+            </div>
+          </div>
+
+          <div class="breakdown hidden" id="scoreBreakdown">
+            <div class="breakdown-row">
+              <span>Target Hits</span>
+              <span id="bdTargets">0</span>
+            </div>
+            <div class="breakdown-row">
+              <span>Remaining Shots Bonus</span>
