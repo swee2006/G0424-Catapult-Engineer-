@@ -513,3 +513,76 @@
             </div>
             <div class="breakdown-row">
               <span>Remaining Shots Bonus</span>
+              <span id="bdShots">0</span>
+            </div>
+            <div class="breakdown-row">
+              <span>Remaining Time Bonus</span>
+              <span id="bdTime">0</span>
+            </div>
+            <div class="breakdown-row total">
+              <span>Total Score</span>
+              <span id="bdTotal">0</span>
+            </div>
+          </div>
+
+          <button class="btn btn-primary" id="btnOverlayAction">Start Level 1</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Controls Bar -->
+    <footer class="controls-bar">
+      <div class="sliders-group">
+        <div class="slider-control">
+          <label for="sliderAngle">ANGLE</label>
+          <input id="sliderAngle" type="range" min="10" max="85" step="1" value="45" />
+          <span class="slider-readout" id="valAngle">45°</span>
+        </div>
+        <div class="slider-control">
+          <label for="sliderPower">POWER</label>
+          <input id="sliderPower" type="range" min="15" max="100" step="1" value="60" />
+          <span class="slider-readout" id="valPower">60%</span>
+        </div>
+      </div>
+
+      <span class="key-hint">Keys: ↑↓ Angle · ←→ Power · Space Fire</span>
+      <button class="btn btn-fire" id="btnFire">FIRE!</button>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // =========================================================================
+      // CONSTANTS & GAME STATES
+      // =========================================================================
+      const LOGICAL_W = 1200;
+      const LOGICAL_H = 680;
+      const GROUND_Y = 592;
+      const CATAPULT_X = 148;
+      const CATAPULT_PIVOT_Y = GROUND_Y - 56;
+      const ARM_LENGTH = 54;
+
+      const GRAVITY = 520;          // px/s^2
+      const MIN_SPEED = 260;        // px/s at 15% power
+      const MAX_SPEED = 910;        // px/s at 100% power
+      const MIN_ANGLE = 10;
+      const MAX_ANGLE = 85;
+      const MIN_POWER = 15;
+      const MAX_POWER = 100;
+
+      const PHYSICS_SUBSTEPS = 4;   // prevents tunneling through moving obstacles
+      const PROJECTILE_RADIUS = 12;
+
+      const STATE = {
+        START: "START",
+        PLAYING: "PLAYING",
+        LEVEL_COMPLETE: "LEVEL_COMPLETE",
+        WIN: "WIN",
+        LOSE: "LOSE"
+      };
+
+      // =========================================================================
+      // DOM REFERENCES
+      // =========================================================================
