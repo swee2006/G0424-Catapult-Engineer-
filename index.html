@@ -1493,3 +1493,68 @@
 
             // Center rivets / chevron accent
             ctx.fillStyle = "#f59e0b";
+            ctx.beginPath();
+            ctx.arc(obs.x + obs.w / 2, obs.y + obs.h / 2, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            // Static stone fortress block
+            ctx.fillStyle = "#64748b";
+            ctx.strokeStyle = "#1e293b";
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.roundRect(obs.x, obs.y, obs.w, obs.h, 4);
+            ctx.fill();
+            ctx.stroke();
+
+            // Stone block brick lines
+            ctx.strokeStyle = "rgba(15, 23, 42, 0.35)";
+            ctx.lineWidth = 1.5;
+            for (let by = obs.y + 24; by < obs.y + obs.h; by += 24) {
+              ctx.beginPath();
+              ctx.moveTo(obs.x + 2, by);
+              ctx.lineTo(obs.x + obs.w - 2, by);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+      }
+
+      function drawTargets() {
+        for (const t of game.targets) {
+          if (!t.alive) continue;
+
+          // Decorative non-colliding post if elevated off ground
+          if (t.standH > 0) {
+            ctx.fillStyle = "#78350f";
+            ctx.fillRect(t.x - 5, t.y, 10, GROUND_Y - t.y);
+          }
+
+          const bob = Math.sin(t.pulse) * 1.2;
+          const r = t.r + bob;
+
+          ctx.save();
+          // Outer red ring
+          ctx.fillStyle = "#ef4444";
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = "#7f1d1d";
+          ctx.stroke();
+
+          // White middle ring
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, r * 0.68, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Red inner ring
+          ctx.fillStyle = "#ef4444";
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, r * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Gold bullseye center
+          ctx.fillStyle = "#facc15";
+          ctx.beginPath();
