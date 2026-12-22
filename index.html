@@ -1278,3 +1278,113 @@
         ctx.beginPath();
         ctx.arc(1050, 95, 42, 0, Math.PI * 2);
         ctx.fillStyle = game.levelNum === 2 ? "#fde68a" : "#fef08a";
+        ctx.shadowColor = game.levelNum === 2 ? "#fcd34d" : "#fde047";
+        ctx.shadowBlur = 28;
+        ctx.fill();
+        ctx.restore();
+
+        // Clouds
+        for (const c of game.clouds) {
+          ctx.save();
+          ctx.translate(c.x, c.y);
+          ctx.scale(c.scale, c.scale);
+          ctx.fillStyle = game.levelNum === 2 ? "rgba(226, 232, 240, 0.25)" : "rgba(255, 255, 255, 0.85)";
+          ctx.beginPath();
+          ctx.arc(0, 0, 24, 0, Math.PI * 2);
+          ctx.arc(24, -8, 28, 0, Math.PI * 2);
+          ctx.arc(52, 0, 22, 0, Math.PI * 2);
+          ctx.arc(24, 8, 22, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Distant hills
+        ctx.fillStyle = game.levelNum === 2 ? "#334155" : "#4ade80";
+        ctx.beginPath();
+        ctx.moveTo(0, GROUND_Y);
+        ctx.quadraticCurveTo(220, GROUND_Y - 110, 460, GROUND_Y);
+        ctx.quadraticCurveTo(730, GROUND_Y - 140, 1020, GROUND_Y);
+        ctx.quadraticCurveTo(1120, GROUND_Y - 70, LOGICAL_W, GROUND_Y - 30);
+        ctx.lineTo(LOGICAL_W, GROUND_Y);
+        ctx.closePath();
+        ctx.fill();
+
+        // Closer hills
+        ctx.fillStyle = game.levelNum === 2 ? "#1e293b" : "#22c55e";
+        ctx.beginPath();
+        ctx.moveTo(0, GROUND_Y);
+        ctx.quadraticCurveTo(150, GROUND_Y - 55, 340, GROUND_Y);
+        ctx.quadraticCurveTo(600, GROUND_Y - 75, 860, GROUND_Y);
+        ctx.quadraticCurveTo(1040, GROUND_Y - 50, LOGICAL_W, GROUND_Y);
+        ctx.closePath();
+        ctx.fill();
+
+        // Soil ground
+        ctx.fillStyle = "#78350f";
+        ctx.fillRect(0, GROUND_Y, LOGICAL_W, LOGICAL_H - GROUND_Y);
+
+        // Grass turf strip
+        ctx.fillStyle = game.levelNum === 2 ? "#3f6212" : "#16a34a";
+        ctx.fillRect(0, GROUND_Y, LOGICAL_W, 14);
+        ctx.fillStyle = game.levelNum === 2 ? "#4d7c0f" : "#22c55e";
+        ctx.fillRect(0, GROUND_Y, LOGICAL_W, 6);
+      }
+
+      function drawTrajectoryPreview() {
+        if (game.state !== STATE.PLAYING || game.projectile) return;
+
+        const origin = getLaunchOrigin(game.angle);
+        const vel = getLaunchVelocity(game.angle, game.power);
+
+        ctx.save();
+        const totalDots = 24;
+        const dtStep = 0.065;
+
+        for (let i = 1; i <= totalDots; i++) {
+          const t = i * dtStep;
+          const px = origin.x + vel.vx * t;
+          const py = origin.y + vel.vy * t + 0.5 * GRAVITY * t * t;
+          if (py > GROUND_Y || px > LOGICAL_W) break;
+
+          const alpha = (1 - i / (totalDots + 2)) * 0.55;
+          const radius = Math.max(2.2, 5.2 - i * 0.12);
+          ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(px, py, radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawCatapult() {
+        ctx.save();
+
+        // Wooden base sled
+        ctx.fillStyle = "#92400e";
+        ctx.strokeStyle = "#451a03";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(CATAPULT_X - 48, GROUND_Y - 22, 96, 16, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // A-frame upright support
+        ctx.fillStyle = "#b45309";
+        ctx.beginPath();
+        ctx.moveTo(CATAPULT_X - 24, GROUND_Y - 20);
+        ctx.lineTo(CATAPULT_X - 4, CATAPULT_PIVOT_Y - 8);
+        ctx.lineTo(CATAPULT_X + 8, CATAPULT_PIVOT_Y - 8);
+        ctx.lineTo(CATAPULT_X + 26, GROUND_Y - 20);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Throwing arm rotated opposite to launch angle (pulled back)
+        // Visual representation: arm tilts upward toward aim angle so it looks intuitive
+        const rad = (game.armAnimAngle * Math.PI) / 180;
+        const tipX = CATAPULT_X - Math.cos(rad) * ARM_LENGTH;
+        const tipY = CATAPULT_PIVOT_Y + Math.sin(rad) * 14 - 16; // stylized pullback + forward spoon
+        const spoonX = CATAPULT_X + Math.cos(rad) * 26;
+        const spoonY = CATAPULT_PIVOT_Y - Math.sin(rad) * 26 - 16;
+
+        // Tension rope line showing power stretch
