@@ -1388,3 +1388,108 @@
         const spoonY = CATAPULT_PIVOT_Y - Math.sin(rad) * 26 - 16;
 
         // Tension rope line showing power stretch
+        ctx.strokeStyle = "#fcd34d";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(CATAPULT_X + 26, GROUND_Y - 24);
+        ctx.lineTo(spoonX, spoonY);
+        ctx.stroke();
+
+        // Arm beam
+        ctx.strokeStyle = "#d97706";
+        ctx.lineWidth = 10;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(tipX * 0.15 + CATAPULT_X * 0.85, CATAPULT_PIVOT_Y + 12);
+        ctx.lineTo(spoonX, spoonY);
+        ctx.stroke();
+
+        // Spoon cup
+        ctx.fillStyle = "#78350f";
+        ctx.beginPath();
+        ctx.arc(spoonX, spoonY, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#451a03";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Loaded projectile inside cup when ready to fire
+        if (!game.projectile && game.shotsLeft > 0 && game.state === STATE.PLAYING) {
+          drawCannonball(spoonX, spoonY, PROJECTILE_RADIUS - 1);
+        }
+
+        // Pivot bolt
+        ctx.fillStyle = "#94a3b8";
+        ctx.beginPath();
+        ctx.arc(CATAPULT_X, CATAPULT_PIVOT_Y, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Two wooden wheels
+        [-30, 30].forEach(offsetX => {
+          const wx = CATAPULT_X + offsetX;
+          const wy = GROUND_Y - 12;
+          ctx.fillStyle = "#78350f";
+          ctx.beginPath();
+          ctx.arc(wx, wy, 13, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#451a03";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          ctx.fillStyle = "#cbd5e1";
+          ctx.beginPath();
+          ctx.arc(wx, wy, 4, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Angle arc indicator near catapult
+        if (game.state === STATE.PLAYING && !game.projectile) {
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(CATAPULT_X, CATAPULT_PIVOT_Y, 44, -rad, 0);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function drawCannonball(x, y, r) {
+        const grad = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, 2, x, y, r);
+        grad.addColorStop(0, "#e2e8f0");
+        grad.addColorStop(0.45, "#475569");
+        grad.addColorStop(1, "#0f172a");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawObstacles() {
+        for (const obs of game.obstacles) {
+          ctx.save();
+          if (obs.kind === "moving") {
+            // Draw motion rail guide behind moving obstacle
+            ctx.strokeStyle = "rgba(248, 250, 252, 0.22)";
+            ctx.lineWidth = 4;
+            ctx.setLineDash([6, 6]);
+            ctx.beginPath();
+            ctx.moveTo(obs.baseX - obs.ampX + obs.w / 2, obs.baseY - obs.ampY + obs.h / 2);
+            ctx.lineTo(obs.baseX + obs.ampX + obs.w / 2, obs.baseY + obs.ampY + obs.h / 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Metallic shifting block with amber hazard trim
+            ctx.fillStyle = "#334155";
+            ctx.strokeStyle = "#f59e0b";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(obs.x, obs.y, obs.w, obs.h, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            // Center rivets / chevron accent
+            ctx.fillStyle = "#f59e0b";
