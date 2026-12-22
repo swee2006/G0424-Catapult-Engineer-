@@ -1073,3 +1073,68 @@
         const rate = 42; // units per second when held
 
         if (game.keysHeld.has("ArrowUp")) {
+          game.angle = Math.min(MAX_ANGLE, game.angle + rate * dt);
+          changed = true;
+        }
+        if (game.keysHeld.has("ArrowDown")) {
+          game.angle = Math.max(MIN_ANGLE, game.angle - rate * dt);
+          changed = true;
+        }
+        if (game.keysHeld.has("ArrowRight")) {
+          game.power = Math.min(MAX_POWER, game.power + rate * dt);
+          changed = true;
+        }
+        if (game.keysHeld.has("ArrowLeft")) {
+          game.power = Math.max(MIN_POWER, game.power - rate * dt);
+          changed = true;
+        }
+
+        if (changed) {
+          syncSlidersFromState();
+        }
+      }
+
+      function completeCurrentLevel() {
+        const shotsBonus = game.shotsLeft * 50;
+        const timeBonus = game.timeLeft !== null ? Math.ceil(Math.max(0, game.timeLeft)) * 10 : 0;
+        game.score += shotsBonus + timeBonus;
+        updateHUD();
+        playTone("win");
+
+        const details = {
+          targetsBonus: game.levelTargetsScore,
+          shotsBonus,
+          timeBonus,
+          total: game.score
+        };
+
+        if (game.levelNum === 1) {
+          setGameState(STATE.LEVEL_COMPLETE, details);
+        } else {
+          setGameState(STATE.WIN, details);
+        }
+      }
+
+      function triggerLose(reason) {
+        game.loseReason = reason;
+        playTone("lose");
+        setGameState(STATE.LOSE, { reason });
+      }
+
+      function updateProjectile(dt) {
+        const p = game.projectile;
+        if (!p) return;
+
+        // Record smoke trail
+        p.trail.push({ x: p.x, y: p.y, alpha: 0.7 });
+        if (p.trail.length > 18) p.trail.shift();
+
+        const subDt = dt / PHYSICS_SUBSTEPS;
+        let ended = false;
+
+        for (let s = 0; s < PHYSICS_SUBSTEPS; s++) {
+          p.vy += GRAVITY * subDt;
+          p.x += p.vx * subDt;
+          p.y += p.vy * subDt;
+
+          // 1. Check Target Hits
