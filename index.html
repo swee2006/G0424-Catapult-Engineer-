@@ -916,3 +916,80 @@
       }
 
       function showBreakdown({ targetsBonus = 0, shotsBonus = 0, timeBonus = 0, total = 0 }) {
+        scoreBreakdown.classList.remove("hidden");
+        bdTargets.textContent = `+${targetsBonus}`;
+        bdShots.textContent = `+${shotsBonus}`;
+        bdTime.textContent = `+${timeBonus}`;
+        bdTotal.textContent = `${total}`;
+      }
+
+      function updateControlsEnabled() {
+        const canAim = game.state === STATE.PLAYING;
+        const canFire = canAim && !game.projectile && game.shotsLeft > 0;
+        sliderAngle.disabled = !canAim;
+        sliderPower.disabled = !canAim;
+        btnFire.disabled = !canFire;
+      }
+
+      function syncSlidersFromState() {
+        sliderAngle.value = Math.round(game.angle);
+        sliderPower.value = Math.round(game.power);
+        valAngle.textContent = `${Math.round(game.angle)}°`;
+        valPower.textContent = `${Math.round(game.power)}%`;
+        hudAngle.textContent = `${Math.round(game.angle)}°`;
+        hudPower.textContent = `${Math.round(game.power)}%`;
+      }
+
+      function updateHUD() {
+        hudLevel.textContent = `${game.levelNum} / 2`;
+        hudScore.textContent = `${game.score}`;
+        hudShots.textContent = `${game.shotsLeft}`;
+
+        if (game.timeLeft === null) {
+          hudTimer.textContent = "∞";
+          hudTimer.classList.remove("timer-warn");
+        } else {
+          const secs = Math.max(0, Math.ceil(game.timeLeft));
+          hudTimer.textContent = `${secs}s`;
+          if (secs <= 10 && game.state === STATE.PLAYING) {
+            hudTimer.classList.add("timer-warn");
+          } else {
+            hudTimer.classList.remove("timer-warn");
+          }
+        }
+
+        hudAngle.textContent = `${Math.round(game.angle)}°`;
+        hudPower.textContent = `${Math.round(game.power)}%`;
+      }
+
+      // =========================================================================
+      // LAUNCH KINEMATICS & TRAJECTORY PREVIEW
+      // =========================================================================
+      function getLaunchOrigin(angleDeg) {
+        const rad = (angleDeg * Math.PI) / 180;
+        // Tip of the throwing arm sits slightly above/forward of pivot
+        return {
+          x: CATAPULT_X + Math.cos(rad) * 26,
+          y: CATAPULT_PIVOT_Y - Math.sin(rad) * 26 - 16
+        };
+      }
+
+      function getLaunchVelocity(angleDeg, powerPct) {
+        const rad = (angleDeg * Math.PI) / 180;
+        const t = (powerPct - MIN_POWER) / (MAX_POWER - MIN_POWER);
+        const speed = MIN_SPEED + t * (MAX_SPEED - MIN_SPEED);
+        return {
+          vx: Math.cos(rad) * speed,
+          vy: -Math.sin(rad) * speed
+        };
+      }
+
+      function fireProjectile() {
+        if (game.state !== STATE.PLAYING) return;
+        if (game.projectile || game.shotsLeft <= 0) return;
+
+        game.shotsLeft -= 1;
+        const origin = getLaunchOrigin(game.angle);
+        const vel = getLaunchVelocity(game.angle, game.power);
+
+        game.projectile = {
