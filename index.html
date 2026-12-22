@@ -1188,3 +1188,93 @@
 
         if (ended) {
           // Check Win / Level Complete first, then Out of Shots
+          const allDestroyed = game.targets.every(t => !t.alive);
+          if (allDestroyed) {
+            completeCurrentLevel();
+          } else if (game.shotsLeft <= 0) {
+            triggerLose("shots");
+          } else {
+            updateControlsEnabled();
+          }
+        }
+      }
+
+      function update(dt) {
+        // Clouds drift gently in all states
+        for (const c of game.clouds) {
+          c.x += c.speed * dt;
+          if (c.x > LOGICAL_W + 140) c.x = -140;
+        }
+
+        // Update particles & floating texts
+        for (let i = game.particles.length - 1; i >= 0; i--) {
+          const pt = game.particles[i];
+          pt.vy += GRAVITY * 0.65 * dt;
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) game.particles.splice(i, 1);
+        }
+        for (let i = game.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = game.floatingTexts[i];
+          ft.y -= 42 * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) game.floatingTexts.splice(i, 1);
+        }
+
+        if (game.state !== STATE.PLAYING) return;
+
+        handleKeyboardHold(dt);
+        updateMovingObstacles(dt);
+
+        // Animate target pulse
+        for (const t of game.targets) {
+          t.pulse += dt * 3;
+        }
+
+        // Catapult throwing arm recoil animation
+        if (game.armFiringTimer > 0) {
+          game.armFiringTimer = Math.max(0, game.armFiringTimer - dt);
+          game.armAnimAngle = 15;
+        } else {
+          game.armAnimAngle += (game.angle - game.armAnimAngle) * Math.min(1, dt * 12);
+        }
+
+        // Countdown timer for Level 2
+        if (game.timeLeft !== null) {
+          game.timeLeft -= dt;
+          updateHUD();
+          if (game.timeLeft <= 0) {
+            game.timeLeft = 0;
+            updateHUD();
+            triggerLose("time");
+            return;
+          }
+        }
+
+        updateProjectile(dt);
+      }
+
+      // =========================================================================
+      // RENDERING (COLOURFUL CANVAS SHAPES)
+      // =========================================================================
+      function drawBackground() {
+        // Sky gradient
+        const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+        if (game.levelNum === 2) {
+          sky.addColorStop(0, "#1e293b");
+          sky.addColorStop(0.55, "#3b4d71");
+          sky.addColorStop(1, "#7c6a8e");
+        } else {
+          sky.addColorStop(0, "#0284c7");
+          sky.addColorStop(0.65, "#38bdf8");
+          sky.addColorStop(1, "#bae6fd");
+        }
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, LOGICAL_W, GROUND_Y);
+
+        // Sun / Moon
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(1050, 95, 42, 0, Math.PI * 2);
+        ctx.fillStyle = game.levelNum === 2 ? "#fde68a" : "#fef08a";
