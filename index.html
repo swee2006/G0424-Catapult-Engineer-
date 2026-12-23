@@ -399,6 +399,18 @@
       white-space: nowrap;
     }
 
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
     @media (max-width: 760px) {
       .app-shell {
         padding: 6px;
@@ -493,8 +505,8 @@
       </div>
 
       <div class="hud-actions">
-        <button class="btn btn-mute" id="btnMute" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
-        <button class="btn btn-pause" id="btnPause" disabled>⏸ Pause</button>
+        <button class="btn btn-mute" id="btnMute" title="Mute sound" aria-label="Mute sound" aria-pressed="false">🔊</button>
+        <button class="btn btn-pause" id="btnPause" aria-label="Pause game" aria-pressed="false" disabled>⏸ Pause</button>
         <button class="btn btn-restart" id="btnRestart">↻ Restart</button>
       </div>
     </header>
@@ -502,6 +514,7 @@
     <!-- Game Canvas + Overlays -->
     <main class="stage-wrap">
       <canvas id="gameCanvas" width="1200" height="680"></canvas>
+      <p id="gameAnnouncement" class="sr-only" aria-live="polite" aria-atomic="true"></p>
 
       <!-- Start / Level Complete / Win / Lose Overlay -->
       <div class="overlay" id="overlay">
@@ -657,6 +670,7 @@
       const bdTime = document.getElementById("bdTime");
       const bdTotal = document.getElementById("bdTotal");
       const btnOverlayAction = document.getElementById("btnOverlayAction");
+      const gameAnnouncement = document.getElementById("gameAnnouncement");
 
       const BEST_SCORE_STORAGE_KEY = "catapult-engineer-best-score";
       const SETTINGS_STORAGE_KEY = "catapult-engineer-settings";
@@ -692,6 +706,13 @@
 
       const preferences = loadSettings();
 
+      function announce(message) {
+        gameAnnouncement.textContent = "";
+        window.requestAnimationFrame(() => {
+          gameAnnouncement.textContent = message;
+        });
+      }
+
       function saveSettings() {
         try {
           window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(preferences));
@@ -721,7 +742,15 @@
       // =========================================================================
       let audioCtx = null;
       let isMuted = preferences.muted;
-      btnMute.textContent = isMuted ? "🔇" : "🔊";
+
+      function syncMuteButton() {
+        btnMute.textContent = isMuted ? "🔇" : "🔊";
+        btnMute.setAttribute("aria-label", isMuted ? "Unmute sound" : "Mute sound");
+        btnMute.setAttribute("title", isMuted ? "Unmute sound" : "Mute sound");
+        btnMute.setAttribute("aria-pressed", String(isMuted));
+      }
+
+      syncMuteButton();
 
       function playTone(type) {
         if (isMuted) return;
@@ -940,16 +969,21 @@
       }
 
       function setGameState(newState, details = {}) {
+        const previousState = game.state;
         game.state = newState;
         updateControlsEnabled();
 
         if (newState === STATE.PLAYING) {
           overlay.classList.add("hidden");
+          if (overlay.contains(document.activeElement)) btnFire.focus();
+          if (previousState === STATE.PAUSED) announce("Game resumed.");
           return;
         }
 
         if (newState === STATE.PAUSED) {
           overlay.classList.add("hidden");
+          announce("Game paused.");
+          btnPause.focus();
           return;
         }
 
@@ -997,6 +1031,7 @@
           });
           btnOverlayAction.textContent = "Restart Game";
         }
+        btnOverlayAction.focus();
       }
 
       function showBreakdown({ targetsBonus = 0, shotsBonus = 0, timeBonus = 0, total = 0 }) {
@@ -1010,11 +1045,14 @@
       function updateControlsEnabled() {
         const canAim = game.state === STATE.PLAYING;
         const canFire = canAim && !game.projectile && game.shotsLeft > 0;
+        const isPaused = game.state === STATE.PAUSED;
         sliderAngle.disabled = !canAim;
         sliderPower.disabled = !canAim;
         btnFire.disabled = !canFire;
-        btnPause.disabled = game.state !== STATE.PLAYING && game.state !== STATE.PAUSED;
-        btnPause.textContent = game.state === STATE.PAUSED ? "▶ Resume" : "⏸ Pause";
+        btnPause.disabled = !canAim && !isPaused;
+        btnPause.textContent = isPaused ? "▶ Resume" : "⏸ Pause";
+        btnPause.setAttribute("aria-label", isPaused ? "Resume game" : "Pause game");
+        btnPause.setAttribute("aria-pressed", String(isPaused));
       }
 
       function syncSlidersFromState() {
@@ -1246,6 +1284,7 @@
               game.score += 100;
               game.levelTargetsScore += 100;
               updateHUD();
+              announce(`Target ${t.id} destroyed. Score ${game.score}.`);
 
               spawnParticles(t.x, t.y, ["#ef4444", "#ffffff", "#f59e0b", "#fde047"], 24, 1.25);
               spawnFloatingText(t.x, t.y - 26, "+100", "#fde047");
@@ -1790,21 +1829,16 @@
         game.angle = Number(sliderAngle.value);
         syncSlidersFromState();
       });
-      sliderAngle.addEventListener("change", () => sliderAngle.blur());
-
       sliderPower.addEventListener("input", () => {
         game.power = Number(sliderPower.value);
         syncSlidersFromState();
       });
-      sliderPower.addEventListener("change", () => sliderPower.blur());
 
       btnFire.addEventListener("click", () => {
-        btnFire.blur();
         fireProjectile();
       });
 
       btnRestart.addEventListener("click", () => {
-        btnRestart.blur();
         startGameFromBeginning();
       });
 
@@ -1817,10 +1851,9 @@
       });
 
       btnMute.addEventListener("click", () => {
-        btnMute.blur();
         isMuted = !isMuted;
         preferences.muted = isMuted;
-        btnMute.textContent = isMuted ? "🔇" : "🔊";
+        syncMuteButton();
         saveSettings();
       });
 
@@ -1836,12 +1869,14 @@
       });
 
       window.addEventListener("keydown", (e) => {
+        const isArrowKey = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key);
+        const sliderHasFocus = document.activeElement === sliderAngle || document.activeElement === sliderPower;
+        if (isArrowKey && sliderHasFocus) return;
+        if (e.key === " " && document.activeElement.tagName === "BUTTON") return;
+
         if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) {
           e.preventDefault();
           e.stopPropagation();
-          if (document.activeElement && document.activeElement.tagName === "INPUT") {
-            document.activeElement.blur();
-          }
         }
         if (e.key === " " && !e.repeat) {
           if (game.state === STATE.PLAYING) {
@@ -1864,6 +1899,11 @@
 
       window.addEventListener("keyup", (e) => {
         game.keysHeld.delete(e.key);
+      });
+
+      window.addEventListener("blur", () => {
+        game.keysHeld.clear();
+        endDrag();
       });
 
       function clientToCanvasCoords(clientX, clientY) {

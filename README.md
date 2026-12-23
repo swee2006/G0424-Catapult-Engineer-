@@ -9,6 +9,7 @@ A physics-based siege catapult arcade game built with HTML5 Canvas and vanilla W
 
 The trajectory preview stops at the first target, obstacle, or ground impact to help line up shots.
 Your best score, aim settings, and sound preference are saved in this browser.
+Keyboard-focused sliders remain directly adjustable, and screen readers are notified when a target is hit or play is paused.
 
 ## Controls
 
