@@ -1337,21 +1337,38 @@
         const vel = getLaunchVelocity(game.angle, game.power);
 
         ctx.save();
-        const totalDots = 24;
-        const dtStep = 0.065;
+        const step = 1 / 60;
+        const totalSteps = 96;
+        let x = origin.x;
+        let y = origin.y;
+        let vx = vel.vx;
+        let vy = vel.vy;
 
-        for (let i = 1; i <= totalDots; i++) {
-          const t = i * dtStep;
-          const px = origin.x + vel.vx * t;
-          const py = origin.y + vel.vy * t + 0.5 * GRAVITY * t * t;
-          if (py > GROUND_Y || px > LOGICAL_W) break;
+        for (let i = 1; i <= totalSteps; i++) {
+          vy += GRAVITY * step;
+          x += vx * step;
+          y += vy * step;
 
-          const alpha = (1 - i / (totalDots + 2)) * 0.55;
-          const radius = Math.max(2.2, 5.2 - i * 0.12);
-          ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
-          ctx.beginPath();
-          ctx.arc(px, py, radius, 0, Math.PI * 2);
-          ctx.fill();
+          const hitTarget = game.targets.some(t =>
+            t.alive && circleVsCircle(x, y, PROJECTILE_RADIUS, t.x, t.y, t.r)
+          );
+          const hitObstacle = game.obstacles.some(obs =>
+            circleVsRect(x, y, PROJECTILE_RADIUS, obs.x, obs.y, obs.w, obs.h)
+          );
+          const hitGround = y + PROJECTILE_RADIUS >= GROUND_Y;
+          const outOfBounds = x - PROJECTILE_RADIUS > LOGICAL_W + 40;
+          const isCollision = hitTarget || hitObstacle || hitGround || outOfBounds;
+
+          if (i % 4 === 0 || isCollision) {
+            const alpha = (1 - i / (totalSteps + 2)) * 0.55;
+            const radius = Math.max(2.2, 5.2 - i / 16 * 0.12);
+            ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          if (isCollision) break;
         }
         ctx.restore();
       }

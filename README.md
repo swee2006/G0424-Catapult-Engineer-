@@ -7,6 +7,8 @@ A physics-based siege catapult arcade game built with HTML5 Canvas and vanilla W
 - **Level 1: Training Yard** — 8 shots, unlimited time, 3 static targets to master trajectory and power.
 - **Level 2: Shifting Fortress** — 6 shots, 60-second countdown, 4 targets shielded by static fortress walls and moving baffles.
 
+The trajectory preview stops at the first target, obstacle, or ground impact to help line up shots.
+
 ## Controls
 
 | Action | Keyboard | Mouse / Touch |
