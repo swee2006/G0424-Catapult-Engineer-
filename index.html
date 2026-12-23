@@ -156,6 +156,18 @@
       background: rgba(71, 85, 105, 0.95);
     }
 
+    .btn-pause {
+      background: rgba(51, 65, 85, 0.95);
+      color: var(--text-main);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      padding: 7px 12px;
+      font-size: 0.82rem;
+    }
+
+    .btn-pause:hover:not(:disabled) {
+      background: rgba(71, 85, 105, 0.95);
+    }
+
     .btn-mute {
       background: rgba(30, 41, 59, 0.9);
       color: var(--text-muted);
@@ -478,6 +490,7 @@
 
       <div class="hud-actions">
         <button class="btn btn-mute" id="btnMute" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button class="btn btn-pause" id="btnPause" disabled>⏸ Pause</button>
         <button class="btn btn-restart" id="btnRestart">↻ Restart</button>
       </div>
     </header>
@@ -578,6 +591,7 @@
       const STATE = {
         START: "START",
         PLAYING: "PLAYING",
+        PAUSED: "PAUSED",
         LEVEL_COMPLETE: "LEVEL_COMPLETE",
         WIN: "WIN",
         LOSE: "LOSE"
@@ -625,6 +639,7 @@
       const btnFire = document.getElementById("btnFire");
       const btnRestart = document.getElementById("btnRestart");
       const btnMute = document.getElementById("btnMute");
+      const btnPause = document.getElementById("btnPause");
 
       const overlay = document.getElementById("overlay");
       const overlayBadge = document.getElementById("overlayBadge");
@@ -869,6 +884,11 @@
           return;
         }
 
+        if (newState === STATE.PAUSED) {
+          overlay.classList.add("hidden");
+          return;
+        }
+
         overlay.classList.remove("hidden");
         controlsGuide.classList.add("hidden");
         scoreBreakdown.classList.add("hidden");
@@ -929,6 +949,8 @@
         sliderAngle.disabled = !canAim;
         sliderPower.disabled = !canAim;
         btnFire.disabled = !canFire;
+        btnPause.disabled = game.state !== STATE.PLAYING && game.state !== STATE.PAUSED;
+        btnPause.textContent = game.state === STATE.PAUSED ? "▶ Resume" : "⏸ Pause";
       }
 
       function syncSlidersFromState() {
@@ -1200,6 +1222,8 @@
       }
 
       function update(dt) {
+        if (game.state === STATE.PAUSED) return;
+
         // Clouds drift gently in all states
         for (const c of game.clouds) {
           c.x += c.speed * dt;
@@ -1705,6 +1729,14 @@
         startGameFromBeginning();
       });
 
+      btnPause.addEventListener("click", () => {
+        if (game.state === STATE.PLAYING) {
+          setGameState(STATE.PAUSED);
+        } else if (game.state === STATE.PAUSED) {
+          setGameState(STATE.PLAYING);
+        }
+      });
+
       btnMute.addEventListener("click", () => {
         btnMute.blur();
         isMuted = !isMuted;
@@ -1738,6 +1770,12 @@
         }
         if ((e.key === "r" || e.key === "R") && !e.repeat) {
           startGameFromBeginning();
+          return;
+        }
+        if ((e.key === "p" || e.key === "P") && !e.repeat) {
+          if (game.state === STATE.PLAYING || game.state === STATE.PAUSED) {
+            setGameState(game.state === STATE.PLAYING ? STATE.PAUSED : STATE.PLAYING);
+          }
           return;
         }
         game.keysHeld.add(e.key);

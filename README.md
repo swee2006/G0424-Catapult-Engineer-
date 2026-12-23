@@ -16,5 +16,6 @@ The trajectory preview stops at the first target, obstacle, or ground impact to 
 | Adjust Angle | `↑` / `↓` | Angle slider or drag on canvas |
 | Adjust Power | `←` / `→` | Power slider or drag on canvas |
 | Fire | `Space` | `FIRE!` button |
+| Pause / Resume | `P` | Pause button |
 | Restart | `R` | `Restart` button |
 | Mute Audio | — | Sound toggle button |
