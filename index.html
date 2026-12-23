@@ -471,6 +471,10 @@
           <span class="stat-val" id="hudScore">0</span>
         </div>
         <div class="stat-pill">
+          <span class="stat-label">Best</span>
+          <span class="stat-val" id="hudBestScore">0</span>
+        </div>
+        <div class="stat-pill">
           <span class="stat-label">Shots</span>
           <span class="stat-val" id="hudShots">8</span>
         </div>
@@ -626,6 +630,7 @@
 
       const hudLevel = document.getElementById("hudLevel");
       const hudScore = document.getElementById("hudScore");
+      const hudBestScore = document.getElementById("hudBestScore");
       const hudShots = document.getElementById("hudShots");
       const hudTimer = document.getElementById("hudTimer");
       const hudAngle = document.getElementById("hudAngle");
@@ -652,6 +657,24 @@
       const bdTime = document.getElementById("bdTime");
       const bdTotal = document.getElementById("bdTotal");
       const btnOverlayAction = document.getElementById("btnOverlayAction");
+
+      const BEST_SCORE_STORAGE_KEY = "catapult-engineer-best-score";
+
+      function loadBestScore() {
+        try {
+          const savedScore = window.localStorage.getItem(BEST_SCORE_STORAGE_KEY);
+          if (savedScore === null) return 0;
+          const parsedScore = Number(savedScore);
+          if (!Number.isSafeInteger(parsedScore) || parsedScore < 0) {
+            console.warn("Ignoring invalid saved best score.");
+            return 0;
+          }
+          return parsedScore;
+        } catch (error) {
+          console.warn("Unable to read the saved best score.", error);
+          return 0;
+        }
+      }
 
       // =========================================================================
       // LIGHTWEIGHT SYNTH AUDIO (VANILLA WEB AUDIO API)
@@ -837,6 +860,7 @@
         dragPointerPos: null,
         loseReason: ""
       };
+      let bestScore = loadBestScore();
 
       // =========================================================================
       // LEVEL LOADING & RESET
@@ -963,8 +987,18 @@
       }
 
       function updateHUD() {
+        if (game.score > bestScore) {
+          bestScore = game.score;
+          try {
+            window.localStorage.setItem(BEST_SCORE_STORAGE_KEY, String(bestScore));
+          } catch (error) {
+            console.warn("Unable to save the best score.", error);
+          }
+        }
+
         hudLevel.textContent = `${game.levelNum} / 2`;
         hudScore.textContent = `${game.score}`;
+        hudBestScore.textContent = `${bestScore}`;
         hudShots.textContent = `${game.shotsLeft}`;
 
         if (game.timeLeft === null) {
