@@ -659,6 +659,46 @@
       const btnOverlayAction = document.getElementById("btnOverlayAction");
 
       const BEST_SCORE_STORAGE_KEY = "catapult-engineer-best-score";
+      const SETTINGS_STORAGE_KEY = "catapult-engineer-settings";
+
+      function loadSettings() {
+        const defaults = { angle: 45, power: 60, muted: false };
+        try {
+          const savedSettings = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
+          if (savedSettings === null) return defaults;
+
+          const parsed = JSON.parse(savedSettings);
+          if (
+            parsed === null ||
+            typeof parsed !== "object" ||
+            !Number.isInteger(parsed.angle) ||
+            parsed.angle < MIN_ANGLE ||
+            parsed.angle > MAX_ANGLE ||
+            !Number.isInteger(parsed.power) ||
+            parsed.power < MIN_POWER ||
+            parsed.power > MAX_POWER ||
+            typeof parsed.muted !== "boolean"
+          ) {
+            console.warn("Ignoring invalid saved game settings.");
+            return defaults;
+          }
+
+          return parsed;
+        } catch (error) {
+          console.warn("Unable to read saved game settings.", error);
+          return defaults;
+        }
+      }
+
+      const preferences = loadSettings();
+
+      function saveSettings() {
+        try {
+          window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(preferences));
+        } catch (error) {
+          console.warn("Unable to save game settings.", error);
+        }
+      }
 
       function loadBestScore() {
         try {
@@ -680,7 +720,8 @@
       // LIGHTWEIGHT SYNTH AUDIO (VANILLA WEB AUDIO API)
       // =========================================================================
       let audioCtx = null;
-      let isMuted = false;
+      let isMuted = preferences.muted;
+      btnMute.textContent = isMuted ? "🔇" : "🔊";
 
       function playTone(type) {
         if (isMuted) return;
@@ -837,8 +878,8 @@
         levelTargetsScore: 0,
         shotsLeft: 8,
         timeLeft: null,
-        angle: 45,
-        power: 60,
+        angle: preferences.angle,
+        power: preferences.power,
         levelTime: 0,       // elapsed seconds in current level (drives moving geometry)
         armAnimAngle: 45,   // visual arm angle (snaps forward on fire, resets smoothly)
         armFiringTimer: 0,
@@ -865,14 +906,16 @@
       // =========================================================================
       // LEVEL LOADING & RESET
       // =========================================================================
-      function loadLevel(levelNum, preserveScore) {
+      function loadLevel(levelNum, preserveScore, preserveAim = false) {
         const cfg = createLevelConfig(levelNum);
         game.levelNum = cfg.level;
         if (!preserveScore) {
           game.score = 0;
         }
-        game.angle = 45;
-        game.power = 60;
+        if (!preserveAim) {
+          game.angle = 45;
+          game.power = 60;
+        }
         game.levelTargetsScore = 0;
         game.shotsLeft = cfg.shots;
         game.timeLeft = cfg.timeLimit;
@@ -892,10 +935,7 @@
       }
 
       function startGameFromBeginning() {
-        game.angle = 45;
-        game.power = 60;
-        syncSlidersFromState();
-        loadLevel(1, false);
+        loadLevel(1, false, true);
         setGameState(STATE.PLAYING);
       }
 
@@ -984,6 +1024,11 @@
         valPower.textContent = `${Math.round(game.power)}%`;
         hudAngle.textContent = `${Math.round(game.angle)}°`;
         hudPower.textContent = `${Math.round(game.power)}%`;
+        if (preferences.angle !== Math.round(game.angle) || preferences.power !== Math.round(game.power)) {
+          preferences.angle = Math.round(game.angle);
+          preferences.power = Math.round(game.power);
+          saveSettings();
+        }
       }
 
       function updateHUD() {
@@ -1774,7 +1819,9 @@
       btnMute.addEventListener("click", () => {
         btnMute.blur();
         isMuted = !isMuted;
+        preferences.muted = isMuted;
         btnMute.textContent = isMuted ? "🔇" : "🔊";
+        saveSettings();
       });
 
       btnOverlayAction.addEventListener("click", () => {
@@ -1887,7 +1934,7 @@
       }
 
       // Initialize Start Screen
-      loadLevel(1, false);
+      loadLevel(1, false, true);
       syncSlidersFromState();
       setGameState(STATE.START);
       requestAnimationFrame(loop);
